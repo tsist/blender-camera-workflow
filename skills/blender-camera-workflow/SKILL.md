@@ -105,3 +105,7 @@ $ctl = './blenderctl.ps1'
 - [连续性、可读性与审看排查](references/continuity-and-review.md)
 - [题材、媒介与支撑特征](references/contexts-and-media.md)
 - [来源与证据追溯](references/sources.md)
+
+### Linux 工序边界
+
+先用隔离配置打开工作副本。镜头表、焦距和当前场景的程序运镜分别检查；保存后独立重开，核对活动镜头、镜头焦距和候选曲线帧域。静态副本事务用 Linux CHECK 检查，再将 APPLY 写入新目录，保留原文件并核对回执。Windows 专用的副本后台服务不能用 Linux 原生镜头表替代；帧对比工具的注册成功也不证明实际视口画面已验收。

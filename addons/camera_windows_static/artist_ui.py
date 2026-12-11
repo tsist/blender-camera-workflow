@@ -2,6 +2,7 @@
 """镜头表、现场构图及程序运镜的侧栏入口。"""
 
 import bpy
+import sys
 from bpy.props import EnumProperty, FloatProperty, IntProperty, PointerProperty, StringProperty
 from mathutils import Vector
 
@@ -262,7 +263,8 @@ class CAMERA_WINDOWS_PT_artist(bpy.types.Panel):
                 if dof.focus_object is None:
                     col.prop(dof, "focus_distance", text="焦点距离")
                 col.prop(dof, "aperture_fstop", text="光圈")
-            body.operator("camera_windows_static.dof_check")
+            if sys.platform != "linux":
+                body.operator("camera_windows_static.dof_check")
         _, body = section_panel(layout, "cw_motion", "程序运镜与预演",
                                 icon_value=_ICONS.action_id("proc_motion"), default_closed=True)
         if body is not None:
@@ -277,29 +279,33 @@ class CAMERA_WINDOWS_PT_artist(bpy.types.Panel):
                 compare = body.row(align=True)
                 compare.operator("camera_windows_static.artist_compare_view", text="A · 原机位").candidate = False
                 compare.operator("camera_windows_static.artist_compare_view", text="B · 候选").candidate = True
-            row = body.row(align=True)
-            row.operator_context = "EXEC_DEFAULT"
-            preview = row.operator("camera_live_rebuilt.start", text="播放预演", icon="PLAY")
-            if shot and shot.camera and scene.camera_live_source == "SCENE":
-                preview.local_camera_name = shot.camera.name
-                preview.range_mode = "CUSTOM"
-                preview.first = shot.first
-                preview.last = shot.last
-            row.operator("camera_live_rebuilt.stop", text="", icon="PAUSE")
-            row.operator("camera_live_rebuilt.restore", text="", icon="LOOP_BACK")
-            if settings.comparison_camera and scene.camera_live_source == "SCENE":
-                candidate = row.operator("camera_live_rebuilt.start", text="播放 B")
-                candidate.local_camera_name = settings.comparison_camera.name
-                if shot:
-                    candidate.range_mode = "CUSTOM"
-                    candidate.first, candidate.last = shot.first, shot.last
-            body.prop_enum(scene, "camera_live_source", "SCENE", text="单机位预演")
-            body.prop_enum(scene, "camera_live_source", "SEQUENCE", text="全片镜头表预演")
-            body.operator("camera_windows_static.motion_check")
+            if sys.platform != "linux":
+                row = body.row(align=True)
+                row.operator_context = "EXEC_DEFAULT"
+                preview = row.operator("camera_live_rebuilt.start", text="播放预演", icon="PLAY")
+                if shot and shot.camera and scene.camera_live_source == "SCENE":
+                    preview.local_camera_name = shot.camera.name
+                    preview.range_mode = "CUSTOM"
+                    preview.first = shot.first
+                    preview.last = shot.last
+                row.operator("camera_live_rebuilt.stop", text="", icon="PAUSE")
+                row.operator("camera_live_rebuilt.restore", text="", icon="LOOP_BACK")
+                if settings.comparison_camera and scene.camera_live_source == "SCENE":
+                    candidate = row.operator("camera_live_rebuilt.start", text="播放 B")
+                    candidate.local_camera_name = settings.comparison_camera.name
+                    if shot:
+                        candidate.range_mode = "CUSTOM"
+                        candidate.first, candidate.last = shot.first, shot.last
+                body.prop_enum(scene, "camera_live_source", "SCENE", text="单机位预演")
+                body.prop_enum(scene, "camera_live_source", "SEQUENCE", text="全片镜头表预演")
+                body.operator("camera_windows_static.motion_check")
         _, body = section_panel(layout, "cw_diagnosis", "镜头质检与副本",
                                 icon="FILE_TICK", default_closed=True)
         if body is not None:
-            ui.draw_copy_controls(body, context)
+            if sys.platform == "linux":
+                body.label(text="已保存副本的检查与应用：Camera Live > Linux static camera")
+            else:
+                ui.draw_copy_controls(body, context)
         status_banner(layout, context, settings.last_report, kind=settings.last_report_kind, icon_pack=_ICONS)
 
 

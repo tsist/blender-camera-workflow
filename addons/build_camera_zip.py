@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from camera_windows_static.runtime_pins import RUNTIME_PINS
+from camera_windows_static.runtime_pins import RUNTIME_POLICY
 
 
 PACKAGE = Path(__file__).resolve().parent / "camera_windows_static"
@@ -24,13 +24,15 @@ def main():
     expected = {
         "schema": 3,
         "files": {name: sha256(content).hexdigest() for name, content in sources.items()},
-        "runtime": RUNTIME_PINS,
+        "runtime": RUNTIME_POLICY,
     }
     manifest = MANIFEST.read_bytes()
     if json.loads(manifest) != expected:
         raise SystemExit("CODE-MANIFEST.json does not match the package sources")
     entries = {**sources, MANIFEST.name: manifest}
-    for name in ("COPYING", "README.md", "SUPPORT-NOTICE.md"):
+    for icon in sorted((PACKAGE / "_ui_kit" / "icons").glob("*.png")):
+        entries[icon.relative_to(PACKAGE).as_posix()] = icon.read_bytes()
+    for name in ("COPYING", "README.md", "SUPPORT-NOTICE.md", "blender_manifest.toml"):
         entries[name] = (PACKAGE / name).read_bytes()
     with ZipFile(args.output, "x", compression=ZIP_DEFLATED) as archive:
         for name, data in sorted(entries.items()):

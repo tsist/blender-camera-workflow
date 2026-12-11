@@ -4,10 +4,29 @@ bl_info = {"name": "镜头工作台", "author": "Camera Workflow contributors",
            "description": "编辑镜头表、预演运镜与核验镜头副本", "category": "Camera"}
 
 _owned_live = None
+_linux_modules = []
 
 def register():
     global _owned_live
     import bpy
+    import sys
+    if sys.platform == "linux":
+        from . import linux_panel, shot_ab, linux_artist
+        linux_panel.verify()
+        linux_panel.runtime()
+        if _linux_modules or any(cls.is_registered for cls in
+                (linux_panel.CHECK, linux_panel.SEQUENCE, linux_panel.APPLY, linux_panel.PANEL,
+                 *shot_ab.classes)):
+            raise RuntimeError("Linux camera controls are already registered")
+        try:
+            for module in (linux_artist, linux_panel, shot_ab):
+                module.register()
+                _linux_modules.append(module)
+        except Exception:
+            while _linux_modules:
+                _linux_modules.pop().unregister()
+            raise
+        return
     from . import artist_ui, common, ui
 
     common.verify_package()
@@ -35,6 +54,11 @@ def register():
 
 def unregister():
     global _owned_live
+    import sys
+    if sys.platform == "linux":
+        while _linux_modules:
+            _linux_modules.pop().unregister()
+        return
     from . import artist_ui, ui
 
     ui.unregister()
